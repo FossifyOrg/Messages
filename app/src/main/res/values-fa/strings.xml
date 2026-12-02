@@ -118,4 +118,5 @@
     <string name="group_mms">فراپیام گروهی</string>
     <string name="separate_messages">ارسال جداگانه</string>
     <string name="keywords">کلمه‌های کلیدی</string>
+    <string name="export_blocked_keywords">فایل خروجی واژه‌های مسدودشده</string>
 </resources>
