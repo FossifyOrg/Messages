@@ -31,7 +31,7 @@
     <string name="import_sms">درون‌برد پیامک‌ها</string>
     <string name="import_mms">درون‌برد فراپیام‌ها</string>
     <string name="no_option_selected">حداقل یک مورد را انتخاب کنید</string>
-    <string name="empty_destination_address">ارسال پیام به شماره‌ی خالی امکان‌پذیر نیست</string>
+    <string name="empty_destination_address">گیرنده را وارد کنید</string>
     <string name="unable_to_save_message">ذخیره‌سازی پیام در دادگان تلفن امکان‌پذیر نیست</string>
     <string name="invalid_short_code">پاسخ به کدهای کوتاه مثل این امکان‌پذیر نیست</string>
     <string name="error_service_is_unavailable">پیام ارسال نشد، خارج از دسترس</string>
@@ -118,4 +118,6 @@
     <string name="group_mms">فراپیام گروهی</string>
     <string name="separate_messages">ارسال جداگانه</string>
     <string name="keywords">کلمه‌های کلیدی</string>
+    <string name="export_blocked_keywords">تهیه فایل خروجی از واژه‌های مسدودشده</string>
+    <string name="import_blocked_keywords">وارد کردن کلیدواژه های مسدود شده</string>
 </resources>

@@ -128,4 +128,7 @@
     <string name="separate_messages">Enviar separadamente</string>
     <string name="play">Tocar</string>
     <string name="pause">Pausar</string>
+    <string name="sms_error_radio_unavailable">Mensagem não enviada: conexão não está disponível</string>
+    <string name="sms_error_encoding">Mensagem não enviada: não pode processar o texto</string>
+    <string name="sms_error_limit_exceeded">Mensagem não enviada: limite de envios atingido</string>
 </resources>
