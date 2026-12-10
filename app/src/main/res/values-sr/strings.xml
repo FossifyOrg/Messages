@@ -107,10 +107,10 @@
     <string name="conversation_details">Детаљи разговора</string>
     <string name="rename_conversation">Преимениј разговор</string>
     <string name="rename_conversation_warning">Само ти можеш да видиш име овог разговора</string>
-    <string name="empty_destination_address">Не можеш да пошаљеш поруку празном броју</string>
-    <string name="unable_to_save_message">Није могуће сачувати поруку у базу података телефоније</string>
-    <string name="error_service_is_unavailable">Порука није послата, услуга је недоступна</string>
-    <string name="error_radio_turned_off">Порука није послата, радио је искључен</string>
+    <string name="empty_destination_address">Прво додајте примаоца</string>
+    <string name="unable_to_save_message">Није могуће сачувати поруку</string>
+    <string name="error_service_is_unavailable">Порука није послата: услуга је недоступна</string>
+    <string name="error_radio_turned_off">Порука није послата. Проверите да ли је укључен мод летења авионом</string>
     <string name="invalid_short_code">Није могуће одговорити на ове кратке кодове</string>
     <string name="invalid_short_code_desc">Можеш одговарати само на кратке кодове који садрже бројеве нпр. „503501“ али не и на кодове који садрже и слова и бројеве нпр. „AB-CD0.</string>
     <string name="attachment_sized_exceeds_max_limit">Величина прилога превазилази ограничење ММС-а</string>
