@@ -59,7 +59,7 @@
     <string name="empty_archive_confirmation">Het archief wissen\? Alle gearchiveerde gesprekken zullen permanent verwijderd worden.</string>
     <string name="restore">Herstellen</string>
     <string name="restore_all_messages">Alle berichten herstellen</string>
-    <string name="empty_recycle_bin_messages_confirmation">Alle berichten in de prullenbak permanent verwijderen?</string>
+    <string name="empty_recycle_bin_messages_confirmation">Prullenbak legen? De berichten gaan definitief verloren.</string>
     <string name="skip_the_recycle_bin_messages">De prullenbak overslaan en berichten permanent verwijderen</string>
     <string name="delete_whole_conversation_confirmation">Alle berichten in dit gesprek verwijderen\?</string>
     <string name="archive_confirmation">%s archiveren\?</string>
