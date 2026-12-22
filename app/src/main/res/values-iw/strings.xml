@@ -119,7 +119,7 @@
     <string name="empty_recycle_bin_messages_confirmation">לרוקן את האשפה? ההודעות יאבדו לצמיתות.</string>
     <string name="message_details_sent_at">נשלחה במועד</string>
     <string name="restore_whole_conversation_confirmation">לשחזר את כל ההודעות של שיחה זו?</string>
-    <string name="invalid_short_code_desc">לקודים קצרים אפשר להשיב רק עם מספרים כגון „503501”, אך אי אפשר להגיב לקודים שמורכבים מאותיות ומספרים, כגון „AB-CD0”.</string>
+    <string name="invalid_short_code_desc">אפשר להשיב רק לקודים קצרים המורכבים מספרות בלבד, כגון „503501”, ולא לקודים המכילים אותיות ומספרים, כגון „AB-CD0”.</string>
     <string name="keep_conversations_archived">שמירת השיחות בארכיון</string>
     <string name="faq_4_title">מדוע תשובות להודעות הקבוצתיות שלי מופיעות כהודעות טקסט אישיות לנמענים?</string>
     <string name="faq_4_text">עליך להפעיל את האפשרות \"שליחת הודעות קבוצתיות כ-MMS\" בהגדרות האפליקציה. פעולה זו תבטיח שהודעות הקבוצה יישלחו כ-MMS תקינות, כך שכל המשתתפים יוכלו לראות את תשובותיהם של אחרים.</string>
