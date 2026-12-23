@@ -220,8 +220,8 @@ fun Context.getMMS(
     threadId: Long? = null,
     sortOrder: String? = null,
     dateFrom: Int = -1,
+    uri: Uri = Mms.CONTENT_URI,
 ): ArrayList<Message> {
-    val uri = Mms.CONTENT_URI
     val projection = arrayOf(
         Mms._ID,
         Mms.DATE,
@@ -480,10 +480,12 @@ private fun Context.queryCursorUnsafe(
 }
 
 fun Context.getConversationIds(): List<Long> {
+    val uri = "${Threads.CONTENT_URI}?simple=true".toUri()
     val projection = arrayOf(Threads._ID)
+    val selection = "${Threads.MESSAGE_COUNT} > 0"
     val sortOrder = "${Threads.DATE} ASC"
     val conversationIds = mutableListOf<Long>()
-    queryCursor(Threads.CONTENT_URI, projection, null, null, sortOrder, true) { cursor ->
+    queryCursor(uri, projection, selection, null, sortOrder, true) { cursor ->
         val id = cursor.getLongValue(Threads._ID)
         conversationIds.add(id)
     }
@@ -561,6 +563,10 @@ fun Context.getMmsAttachment(id: Long): MessageAttachment {
 fun Context.getLatestMMS(): Message? {
     val sortOrder = "${Mms.DATE} DESC LIMIT 1"
     return getMMS(sortOrder = sortOrder).firstOrNull()
+}
+
+fun Context.getMMS(messageUri: Uri): Message? {
+    return getMMS(uri = messageUri).firstOrNull()
 }
 
 fun Context.getThreadSnippet(threadId: Long): String {

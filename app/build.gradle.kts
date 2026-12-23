@@ -38,7 +38,7 @@ android {
         targetSdk = project.libs.versions.app.build.targetSDK.get().toInt()
         versionName = project.property("VERSION_NAME").toString()
         versionCode = project.property("VERSION_CODE").toString().toInt()
-        resValue("string", "app_launcher_name", "sms-keeper")
+        resValue("string", "app_launcher_name", "sms keeper")
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }

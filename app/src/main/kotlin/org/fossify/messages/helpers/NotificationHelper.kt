@@ -23,6 +23,7 @@ import org.fossify.messages.activities.ThreadActivity
 import org.fossify.messages.extensions.config
 import org.fossify.messages.extensions.shortcutHelper
 import org.fossify.messages.messaging.isShortCodeWithLetters
+import org.fossify.messages.receivers.CopyOtpReceiver
 import org.fossify.messages.receivers.DeleteSmsReceiver
 import org.fossify.messages.receivers.DirectReplyReceiver
 import org.fossify.messages.receivers.MarkAsReadReceiver
@@ -118,6 +119,29 @@ class NotificationHelper(private val context: Context) {
                 .build()
         }
 
+        val primaryColor = context.getProperPrimaryColor()
+        val otpMatch = findOtpMatch(body)
+        val displayBody = highlightOtpInText(body, otpMatch, primaryColor)
+        var copyOtpAction: NotificationCompat.Action? = null
+        if (otpMatch != null) {
+            val copyOtpIntent = Intent(context, CopyOtpReceiver::class.java).apply {
+                action = COPY_OTP
+                putExtra(OTP_CODE, otpMatch.code)
+                putExtra(THREAD_ID, threadId)
+            }
+            val copyOtpPendingIntent = PendingIntent.getBroadcast(
+                context,
+                notificationId,
+                copyOtpIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            copyOtpAction = NotificationCompat.Action.Builder(
+                org.fossify.commons.R.drawable.ic_copy_vector,
+                "Copy ${otpMatch.code}",
+                copyOtpPendingIntent
+            ).build()
+        }
+
         val largeIcon = bitmap ?: if (sender != null) {
             SimpleContactsHelper(context).getContactLetterIcon(sender)
         } else {
@@ -127,7 +151,7 @@ class NotificationHelper(private val context: Context) {
             when (context.config.lockScreenVisibilitySetting) {
                 LOCK_SCREEN_SENDER_MESSAGE -> {
                     setLargeIcon(largeIcon)
-                    setStyle(getMessagesStyle(address, body, notificationId, sender))
+                    setStyle(getMessagesStyle(address, displayBody, notificationId, sender))
                 }
 
                 LOCK_SCREEN_SENDER -> {
@@ -140,7 +164,7 @@ class NotificationHelper(private val context: Context) {
                 }
             }
 
-            color = context.getProperPrimaryColor()
+            color = primaryColor
             setSmallIcon(R.drawable.ic_messenger)
             setContentIntent(contentPendingIntent)
             priority = NotificationCompat.PRIORITY_MAX
@@ -149,6 +173,11 @@ class NotificationHelper(private val context: Context) {
             setAutoCancel(true)
             setOnlyAlertOnce(alertOnlyOnce)
             setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
+        }
+
+        if (copyOtpAction != null && context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE) {
+            builder.setAllowSystemGeneratedContextualActions(false)
+            builder.addAction(copyOtpAction)
         }
 
         if (replyAction != null && context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE) {
@@ -244,7 +273,7 @@ class NotificationHelper(private val context: Context) {
 
     private fun getMessagesStyle(
         address: String,
-        body: String,
+        body: CharSequence,
         notificationId: Int,
         name: String?
     ): NotificationCompat.MessagingStyle {

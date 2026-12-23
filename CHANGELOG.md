@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Partially fixed issue with sending MMS images ([#45])
+
+### Fixed
+- Fixed incomplete message exports ([#713])
+- Fixed crash when viewing older messages
+- Other stability improvements
 
 ## [1.8.0] - 2026-01-30
 ### Added
@@ -196,6 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release
 
 [#13]: https://github.com/FossifyOrg/Messages/issues/13
+[#45]: https://github.com/FossifyOrg/Messages/issues/45
 [#70]: https://github.com/FossifyOrg/Messages/issues/70
 [#75]: https://github.com/FossifyOrg/Messages/issues/75
 [#82]: https://github.com/FossifyOrg/Messages/issues/82
@@ -238,6 +246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [#641]: https://github.com/FossifyOrg/Messages/issues/641
 [#644]: https://github.com/FossifyOrg/Messages/issues/644
 [#651]: https://github.com/FossifyOrg/Messages/issues/651
+[#713]: https://github.com/FossifyOrg/Messages/issues/713
 
 [Unreleased]: https://github.com/FossifyOrg/Messages/compare/1.8.0...HEAD
 [1.8.0]: https://github.com/FossifyOrg/Messages/compare/1.7.0...1.8.0

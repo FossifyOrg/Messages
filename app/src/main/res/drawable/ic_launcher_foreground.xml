@@ -1,3 +1,25 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
-    <path android:fillColor="#ffffff" android:pathData="M198.4 320.29l-22.08 22.08q-4.56 4.56-10.44 2.04-5.88-2.52-5.88-9V185.89q0-7.92 5.64-13.56 5.64-5.64 13.56-5.64h153.6q7.92 0 13.56 5.64 5.64 5.64 5.64 13.56v115.2q0 7.92-5.64 13.56-5.64 5.64-13.56 5.64zm9.6-38.4h57.6q4.08 0 6.84-2.76t2.76-6.84q0-4.08-2.76-6.84t-6.84-2.76H208q-4.08 0-6.84 2.76t-2.76 6.84q0 4.08 2.76 6.84t6.84 2.76zm0-28.8h96q4.08 0 6.84-2.76t2.76-6.84q0-4.08-2.76-6.84t-6.84-2.76h-96q-4.08 0-6.84 2.76t-2.76 6.84q0 4.08 2.76 6.84t6.84 2.76zm0-28.8h96q4.08 0 6.84-2.76t2.76-6.84q0-4.08-2.76-6.84t-6.84-2.76h-96q-4.08 0-6.84 2.76t-2.76 6.84q0 4.08 2.76 6.84t6.84 2.76z" android:strokeWidth="0.24"/>
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft secondary bubble for modern layered depth -->
+    <path
+        android:fillColor="#59FFFFFF"
+        android:pathData="M44,31h28c5.52,0 10,4.48 10,10v11c0,5.52 -4.48,10 -10,10h-2.5l4.2,6.5c0.6,0.92 -0.06,2.14 -1.16,2.14 -0.36,0 -0.7,-0.14 -0.96,-0.4L62.5,62H44c-5.52,0 -10,-4.48 -10,-10V41c0,-5.52 4.48,-10 10,-10z" />
+    <!-- Primary crisp rounded chat bubble -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,39h26c5.52,0 10,4.48 10,10v11c0,5.52 -4.48,10 -10,10H41.2l-9.6,7.6c-1.08,0.86 -2.6,0.08 -2.6,-1.3V49c0,-5.52 4.48,-10 10,-10z" />
+    <!-- Three clean typing/message indicator dots -->
+    <path
+        android:fillColor="#FF2563EB"
+        android:pathData="M41.5,54.5m-2.9,0a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0" />
+    <path
+        android:fillColor="#FF2563EB"
+        android:pathData="M51.5,54.5m-2.9,0a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0" />
+    <path
+        android:fillColor="#FF2563EB"
+        android:pathData="M61.5,54.5m-2.9,0a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0" />
 </vector>
