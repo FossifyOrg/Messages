@@ -487,17 +487,10 @@ class ThreadActivity : SimpleActivity() {
                 null,
                 null
             )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val id = cursor.getLong(0)
-                    val lookupKey = cursor.getString(1)
-                    if (!lookupKey.isNullOrEmpty()) {
-                        ContactsContract.Contacts.getLookupUri(id, lookupKey)
-                    } else {
-                        null
-                    }
-                } else {
-                    null
-                }
+                if (!cursor.moveToFirst()) return@use null
+                val id = cursor.getLong(0)
+                val lookupKey = cursor.getString(1).orEmpty()
+                if (lookupKey.isEmpty()) null else ContactsContract.Contacts.getLookupUri(id, lookupKey)
             }
         } catch (_: Exception) {
             null
