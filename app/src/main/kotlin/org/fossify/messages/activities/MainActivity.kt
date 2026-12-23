@@ -114,6 +114,9 @@ class MainActivity : SimpleActivity() {
         try {
             bus!!.register(this)
         } catch (_: Exception) {}
+        if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
+            searchTextChanged(lastSearchedText.value)
+        }
     }
 
     override fun onPause() {
@@ -455,6 +458,9 @@ class MainActivity : SimpleActivity() {
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun refreshConversations(@Suppress("unused") event: Events.RefreshConversations) {
         initMessenger()
+        if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
+            searchTextChanged(lastSearchedText.value)
+        }
     }
 
     private fun checkWhatsNewDialog() {

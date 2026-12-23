@@ -686,13 +686,14 @@ class ThreadActivity : SimpleActivity() {
     }
 
     private fun askConfirmDelete() {
-        val itemsCnt = messages.size
+        val itemsCnt = 1
         val items = resources.getQuantityString(R.plurals.delete_conversations, itemsCnt, itemsCnt)
         val baseString = org.fossify.commons.R.string.deletion_confirmation
         val question = String.format(resources.getString(baseString), items)
         ConfirmationDialog(this, question) {
             ensureBackgroundThread {
                 deleteConversation(threadId)
+                refreshConversations()
                 runOnUiThread { finish() }
             }
         }
