@@ -1,3 +1,13 @@
+### dec 23
+  - v1.7
+  - clickable URL hyperlinks in chat threads (opens in default web browser, http/https only, with selection mode handling)
+  - unread indicator dot across Personal, Financial, Others, and Reminders category tabs
+  - select single, multiple, or all messages within a thread and delete selected (with Select All menu/action, checkboxes, and uncluttered selection bar)
+  - call icon in thread header now opens the default Phone app dialpad with the number pre-filled (`ACTION_DIAL`)
+  - View contact option added to thread 3-dot menu (opens contact in default Android Contacts app, with PhoneLookup fallback)
+  - fixed `isSpecialNumber()` to check phone number instead of contact name (fixes missing phone subtitle, Call icon, and View contact for saved contacts)
+  - app name updated to `sms keeper` in App Info and resources
+  - new adaptive launcher icon (layered chat bubble with gradient background, round icon, and `evenOdd` monochrome stencil for Material You and third-party icon packs)
 ### may 26
   - v1.6
   - create auto/manual reminder from SMS

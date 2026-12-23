@@ -6,9 +6,13 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.provider.Telephony
 import android.telephony.SmsManager
+import android.text.SpannableString
 import android.text.TextUtils
+import android.text.style.URLSpan
+import android.text.util.Linkify
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.animation.*
@@ -29,8 +33,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -75,6 +85,7 @@ import org.greenrobot.eventbus.ThreadMode
 import org.joda.time.DateTime
 import java.io.File
 import java.util.ArrayList
+import java.util.Locale
 
 class ThreadActivity : SimpleActivity() {
     private var threadId = 0L
@@ -107,6 +118,9 @@ class ThreadActivity : SimpleActivity() {
     private var currentSIMCardIndexState = mutableIntStateOf(0)
     private var isScheduledMessageState = mutableStateOf(false)
     private var scheduledDateTimeTextState = mutableStateOf("")
+    private var callablePhoneNumberState = mutableStateOf<String?>(null)
+    private var threadContactState = mutableStateOf<SimpleContact?>(null)
+    private var threadContactLookupUriState = mutableStateOf<Uri?>(null)
     private val selectedMessageIds = mutableStateListOf<Long>()
 
 
@@ -369,11 +383,13 @@ class ThreadActivity : SimpleActivity() {
         toRecycleBin: Boolean,
         fromRecycleBin: Boolean,
     ) {
-        messages.removeAll(messagesToRemove.toSet())
+        val idsToRemove = messagesToRemove.map { it.id }.toSet()
+        messages.removeAll { it.id in idsToRemove }
         val threadItems = getThreadItems()
+        val remainingMessages = messages.toList()
 
         runOnUiThread {
-            if (messages.isEmpty()) {
+            if (remainingMessages.isEmpty()) {
                 finish()
             } else {
                 threadItemsList.clear()
@@ -398,11 +414,11 @@ class ThreadActivity : SimpleActivity() {
         }
         updateLastConversationMessage(threadId)
 
-        if (messages.isNotEmpty() && messages.all { it.isScheduled }) {
-            val scheduledMessage = messages.last()
+        if (remainingMessages.isNotEmpty() && remainingMessages.all { it.isScheduled }) {
+            val scheduledMessage = remainingMessages.last()
             val fakeThreadId = generateRandomId()
             createTemporaryThread(scheduledMessage, fakeThreadId, conversation)
-            updateScheduledMessagesThreadId(messages, fakeThreadId)
+            updateScheduledMessagesThreadId(ArrayList(remainingMessages), fakeThreadId)
             threadId = fakeThreadId
         }
     }
@@ -423,6 +439,68 @@ class ThreadActivity : SimpleActivity() {
         if (isFinishing) return
         if (threadId != 0L) {
             participants = getThreadParticipants(threadId, null)
+            val phoneNumber = if (participants.size == 1 && !isSpecialNumber()) {
+                participants.first().phoneNumbers.firstOrNull()?.value
+            } else {
+                null
+            }
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    callablePhoneNumberState.value = phoneNumber
+                }
+            }
+            if (!phoneNumber.isNullOrEmpty()) {
+                val lookupUri = lookupContactUri(phoneNumber)
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        threadContactLookupUriState.value = lookupUri
+                    }
+                }
+                getContactFromAddress(phoneNumber) { contact ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            threadContactState.value = contact
+                        }
+                    }
+                }
+            } else {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        threadContactState.value = null
+                        threadContactLookupUriState.value = null
+                    }
+                }
+            }
+        }
+    }
+
+    private fun lookupContactUri(phoneNumber: String): Uri? {
+        return try {
+            val filterUri = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(phoneNumber)
+            )
+            contentResolver.query(
+                filterUri,
+                arrayOf(ContactsContract.PhoneLookup._ID, ContactsContract.PhoneLookup.LOOKUP_KEY),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(0)
+                    val lookupKey = cursor.getString(1)
+                    if (!lookupKey.isNullOrEmpty()) {
+                        ContactsContract.Contacts.getLookupUri(id, lookupKey)
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -580,7 +658,11 @@ class ThreadActivity : SimpleActivity() {
         }
     }
 
-    private fun isSpecialNumber() = participants.size == 1 && isShortCodeWithLetters(participants.first().name)
+    private fun isSpecialNumber(): Boolean {
+        if (participants.size != 1) return false
+        val phoneNumber = participants.first().phoneNumbers.firstOrNull()?.value
+        return isShortCodeWithLetters(phoneNumber ?: participants.first().name)
+    }
 
     private fun tryBlocking() {
         if (isOrWasThankYouInstalled()) {
@@ -666,8 +748,20 @@ class ThreadActivity : SimpleActivity() {
     }
 
     private fun dialNumber() {
-        val firstPhoneNumber = participants.firstOrNull()?.phoneNumbers?.firstOrNull()?.value ?: return
-        dialNumber(firstPhoneNumber) {}
+        val firstPhoneNumber = callablePhoneNumberState.value
+            ?: participants.firstOrNull()?.phoneNumbers?.firstOrNull()?.value
+            ?: return
+        hideKeyboard()
+        val intent = Intent(Intent.ACTION_DIAL).apply {
+            data = Uri.fromParts("tel", firstPhoneNumber, null)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            toast(org.fossify.commons.R.string.no_app_found)
+        } catch (e: Exception) {
+            showErrorToast(e)
+        }
     }
 
     private fun managePeople() {}
@@ -764,10 +858,21 @@ class ThreadActivity : SimpleActivity() {
     private fun ThreadScreen() {
         val scrollState = rememberLazyListState()
         var showMenuDropdown by remember { mutableStateOf(false) }
+        var showSelectionMenuDropdown by remember { mutableStateOf(false) }
+        val allMessages by remember { derivedStateOf { threadItemsList.filterIsInstance<Message>() } }
+        val allMessageIds = remember(allMessages) { allMessages.map { it.id }.distinct() }
+        val allSelected = allMessageIds.isNotEmpty() && allMessageIds.all { selectedMessageIds.contains(it) }
+
+        LaunchedEffect(selectedMessageIds.isEmpty()) {
+            if (selectedMessageIds.isEmpty()) {
+                showSelectionMenuDropdown = false
+            }
+        }
 
         Scaffold(
             topBar = {
                 if (selectedMessageIds.isNotEmpty()) {
+                    val selectedMsgs = allMessages.filter { selectedMessageIds.contains(it.id) }
                     TopAppBar(
                         title = {
                             Text(
@@ -783,7 +888,20 @@ class ThreadActivity : SimpleActivity() {
                         },
                         actions = {
                             IconButton(onClick = {
-                                val selectedMsgs = messages.filter { selectedMessageIds.contains(it.id) }
+                                if (allSelected) {
+                                    selectedMessageIds.clear()
+                                } else {
+                                    selectedMessageIds.clear()
+                                    selectedMessageIds.addAll(allMessageIds)
+                                }
+                            }) {
+                                Icon(
+                                    Icons.Default.SelectAll,
+                                    contentDescription = if (allSelected) "Deselect all" else "Select all"
+                                )
+                            }
+
+                            IconButton(onClick = {
                                 val textToCopy = if (selectedMsgs.size == 1) {
                                     selectedMsgs.first().body
                                 } else {
@@ -802,76 +920,8 @@ class ThreadActivity : SimpleActivity() {
                                 Icon(Icons.Default.ContentCopy, contentDescription = "Copy to clipboard")
                             }
 
-                            if (selectedMessageIds.size == 1) {
-                                val selectedMsg = messages.find { it.id == selectedMessageIds.first() }
-                                if (selectedMsg != null && selectedMsg.body.isNotEmpty()) {
-                                    IconButton(onClick = {
-                                        shareTextIntent(selectedMsg.body)
-                                        selectedMessageIds.clear()
-                                    }) {
-                                        Icon(Icons.Default.Share, contentDescription = "Share")
-                                    }
-                                }
-                            }
-
-                            if (selectedMessageIds.size == 1) {
-                                val selectedMsg = messages.find { it.id == selectedMessageIds.first() }
-                                if (selectedMsg != null) {
-                                    IconButton(onClick = {
-                                        val attachment = selectedMsg.attachment?.attachments?.firstOrNull()
-                                        Intent(this@ThreadActivity, NewConversationActivity::class.java).apply {
-                                            action = Intent.ACTION_SEND
-                                            putExtra(Intent.EXTRA_TEXT, selectedMsg.body)
-                                            if (attachment != null) {
-                                                putExtra(Intent.EXTRA_STREAM, attachment.getUri())
-                                            }
-                                            startActivity(this)
-                                        }
-                                        selectedMessageIds.clear()
-                                    }) {
-                                        Icon(Icons.Default.ArrowForward, contentDescription = "Forward")
-                                    }
-                                }
-                            }
-
-                            if (selectedMessageIds.size == 1) {
-                                val selectedMsg = messages.find { it.id == selectedMessageIds.first() }
-                                if (selectedMsg != null) {
-                                    IconButton(onClick = {
-                                        MessageDetailsDialog(this@ThreadActivity, selectedMsg)
-                                        selectedMessageIds.clear()
-                                    }) {
-                                        Icon(Icons.Default.Info, contentDescription = "Details")
-                                    }
-                                }
-                            }
-
-                            if (isRecycleBin) {
-                                IconButton(onClick = {
-                                    val selectedMsgs = messages.filter { selectedMessageIds.contains(it.id) }
-                                    val itemsCnt = selectedMsgs.size
-                                    val items = try {
-                                        resources.getQuantityString(R.plurals.delete_messages, itemsCnt, itemsCnt)
-                                    } catch (e: Exception) {
-                                        showErrorToast(e)
-                                        return@IconButton
-                                    }
-                                    val question = String.format(resources.getString(R.string.restore_confirmation), items)
-                                    ConfirmationDialog(this@ThreadActivity, question) {
-                                        ensureBackgroundThread {
-                                            deleteMessages(selectedMsgs, false, true)
-                                            runOnUiThread {
-                                                selectedMessageIds.clear()
-                                            }
-                                        }
-                                    }
-                                }) {
-                                    Icon(Icons.Default.Refresh, contentDescription = "Restore")
-                                }
-                            }
-
                             IconButton(onClick = {
-                                val selectedMsgs = messages.filter { selectedMessageIds.contains(it.id) }
+                                if (selectedMsgs.isEmpty()) return@IconButton
                                 val itemsCnt = selectedMsgs.size
                                 val items = try {
                                     resources.getQuantityString(R.plurals.delete_messages, itemsCnt, itemsCnt)
@@ -895,7 +945,80 @@ class ThreadActivity : SimpleActivity() {
                                     }
                                 }
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete")
+                                Icon(Icons.Default.Delete, contentDescription = "Delete selected")
+                            }
+
+                            if (selectedMsgs.size == 1 || isRecycleBin) {
+                                IconButton(onClick = { showSelectionMenuDropdown = true }) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = "More actions")
+                                }
+
+                                DropdownMenu(
+                                    expanded = showSelectionMenuDropdown,
+                                    onDismissRequest = { showSelectionMenuDropdown = false }
+                                ) {
+                                    if (selectedMsgs.size == 1) {
+                                        val selectedMsg = selectedMsgs.first()
+                                        if (selectedMsg.body.isNotEmpty()) {
+                                            DropdownMenuItem(
+                                                text = { Text("Share") },
+                                                onClick = {
+                                                    showSelectionMenuDropdown = false
+                                                    shareTextIntent(selectedMsg.body)
+                                                    selectedMessageIds.clear()
+                                                }
+                                            )
+                                        }
+                                        DropdownMenuItem(
+                                            text = { Text("Forward") },
+                                            onClick = {
+                                                showSelectionMenuDropdown = false
+                                                val attachment = selectedMsg.attachment?.attachments?.firstOrNull()
+                                                Intent(this@ThreadActivity, NewConversationActivity::class.java).apply {
+                                                    action = Intent.ACTION_SEND
+                                                    putExtra(Intent.EXTRA_TEXT, selectedMsg.body)
+                                                    if (attachment != null) {
+                                                        putExtra(Intent.EXTRA_STREAM, attachment.getUri())
+                                                    }
+                                                    startActivity(this)
+                                                }
+                                                selectedMessageIds.clear()
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Details") },
+                                            onClick = {
+                                                showSelectionMenuDropdown = false
+                                                MessageDetailsDialog(this@ThreadActivity, selectedMsg)
+                                                selectedMessageIds.clear()
+                                            }
+                                        )
+                                    }
+                                    if (isRecycleBin && selectedMsgs.isNotEmpty()) {
+                                        DropdownMenuItem(
+                                            text = { Text("Restore") },
+                                            onClick = {
+                                                showSelectionMenuDropdown = false
+                                                val itemsCnt = selectedMsgs.size
+                                                val items = try {
+                                                    resources.getQuantityString(R.plurals.delete_messages, itemsCnt, itemsCnt)
+                                                } catch (e: Exception) {
+                                                    showErrorToast(e)
+                                                    return@DropdownMenuItem
+                                                }
+                                                val question = String.format(resources.getString(R.string.restore_confirmation), items)
+                                                ConfirmationDialog(this@ThreadActivity, question) {
+                                                    ensureBackgroundThread {
+                                                        deleteMessages(selectedMsgs, false, true)
+                                                        runOnUiThread {
+                                                            selectedMessageIds.clear()
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
@@ -903,6 +1026,7 @@ class ThreadActivity : SimpleActivity() {
                         )
                     )
                 } else {
+                    val callablePhoneNumber = callablePhoneNumberState.value
                     TopAppBar(
                         title = {
                             Column {
@@ -911,9 +1035,9 @@ class ThreadActivity : SimpleActivity() {
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                if (participants.size == 1 && !isSpecialNumber()) {
+                                if (!callablePhoneNumber.isNullOrEmpty()) {
                                     Text(
-                                        text = participants.first().phoneNumbers.firstOrNull()?.value ?: "",
+                                        text = callablePhoneNumber,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -926,7 +1050,7 @@ class ThreadActivity : SimpleActivity() {
                             }
                         },
                         actions = {
-                            if (participants.size == 1 && !isSpecialNumber() && !isRecycleBin) {
+                            if (!callablePhoneNumber.isNullOrEmpty() && !isRecycleBin) {
                                 IconButton(onClick = { dialNumber() }) {
                                     Icon(Icons.Default.Call, contentDescription = "Call")
                                 }
@@ -939,7 +1063,30 @@ class ThreadActivity : SimpleActivity() {
                                 expanded = showMenuDropdown,
                                 onDismissRequest = { showMenuDropdown = false }
                             ) {
-                                if (threadItemsList.isNotEmpty()) {
+                                val threadContact = threadContactState.value
+                                val threadContactLookupUri = threadContactLookupUriState.value
+                                if (threadContact != null || threadContactLookupUri != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("View contact") },
+                                        onClick = {
+                                            showMenuDropdown = false
+                                            if (threadContact != null) {
+                                                startContactDetailsIntent(threadContact)
+                                            } else if (threadContactLookupUri != null) {
+                                                launchViewContactIntent(threadContactLookupUri)
+                                            }
+                                        }
+                                    )
+                                }
+                                if (allMessageIds.isNotEmpty()) {
+                                    DropdownMenuItem(
+                                        text = { Text("Select all messages") },
+                                        onClick = {
+                                            showMenuDropdown = false
+                                            selectedMessageIds.clear()
+                                            selectedMessageIds.addAll(allMessageIds)
+                                        }
+                                    )
                                     DropdownMenuItem(
                                         text = { Text("Delete Conversation") },
                                         onClick = {
@@ -1085,9 +1232,17 @@ class ThreadActivity : SimpleActivity() {
                     message.type == Telephony.Sms.MESSAGE_TYPE_FAILED
         }
 
+        val isSelectionMode = selectedMessageIds.isNotEmpty()
         val isSelected = selectedMessageIds.contains(message.id)
+        val toggleSelection = {
+            if (selectedMessageIds.contains(message.id)) {
+                selectedMessageIds.remove(message.id)
+            } else {
+                selectedMessageIds.add(message.id)
+            }
+        }
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
@@ -1095,28 +1250,29 @@ class ThreadActivity : SimpleActivity() {
                     else Color.Transparent
                 )
                 .combinedClickable(
-                    onLongClick = {
-                        if (selectedMessageIds.contains(message.id)) {
-                            selectedMessageIds.remove(message.id)
-                        } else {
-                            selectedMessageIds.add(message.id)
-                        }
-                    },
+                    onLongClick = { toggleSelection() },
                     onClick = {
                         if (selectedMessageIds.isNotEmpty()) {
-                            if (selectedMessageIds.contains(message.id)) {
-                                selectedMessageIds.remove(message.id)
-                            } else {
-                                selectedMessageIds.add(message.id)
-                            }
+                            toggleSelection()
                         } else {
                             handleItemClick(message)
                         }
                     }
                 )
                 .padding(vertical = 4.dp, horizontal = 12.dp),
-            contentAlignment = if (isSent) Alignment.CenterEnd else Alignment.CenterStart
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (isSent) Arrangement.End else Arrangement.Start
         ) {
+            if (isSelectionMode && !isSent) {
+                Icon(
+                    imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    contentDescription = if (isSelected) "Selected" else "Not selected",
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(20.dp)
+                )
+            }
             Box(
                 modifier = Modifier
                     .clip(
@@ -1135,8 +1291,26 @@ class ThreadActivity : SimpleActivity() {
                     .widthIn(max = 280.dp)
             ) {
                 Column {
+                    val linkColor = if (isSent) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                    val messageText = remember(message.id, message.body, linkColor) {
+                        buildLinkedMessageText(
+                            body = message.body,
+                            linkColor = linkColor,
+                            onUrlClick = { url ->
+                                if (selectedMessageIds.isNotEmpty()) {
+                                    toggleSelection()
+                                } else {
+                                    openUrl(url)
+                                }
+                            }
+                        )
+                    }
                     Text(
-                        text = message.body,
+                        text = messageText,
                         fontSize = 15.sp,
                         color = if (isSent) MaterialTheme.colorScheme.onPrimaryContainer
                         else MaterialTheme.colorScheme.onSurface
@@ -1159,6 +1333,71 @@ class ThreadActivity : SimpleActivity() {
                     )
                 }
             }
+            if (isSelectionMode && isSent) {
+                Icon(
+                    imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                    contentDescription = if (isSelected) "Selected" else "Not selected",
+                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(20.dp)
+                )
+            }
+        }
+    }
+
+    private fun buildLinkedMessageText(
+        body: String,
+        linkColor: Color,
+        onUrlClick: (String) -> Unit
+    ): AnnotatedString = buildAnnotatedString {
+        append(body)
+        val spannable = SpannableString(body)
+        Linkify.addLinks(spannable, Linkify.WEB_URLS)
+        val urlSpans = spannable.getSpans(0, spannable.length, URLSpan::class.java)
+        for (span in urlSpans) {
+            val start = spannable.getSpanStart(span)
+            val end = spannable.getSpanEnd(span)
+            val url = span.url
+            if (start !in 0 until end || end > body.length || !isWebUrl(url)) {
+                continue
+            }
+            addLink(
+                url = LinkAnnotation.Url(
+                    url = url,
+                    styles = TextLinkStyles(
+                        style = SpanStyle(
+                            color = linkColor,
+                            textDecoration = TextDecoration.Underline
+                        )
+                    ),
+                    linkInteractionListener = {
+                        onUrlClick(url)
+                    }
+                ),
+                start = start,
+                end = end
+            )
+        }
+    }
+
+    private fun isWebUrl(url: String): Boolean {
+        val scheme = Uri.parse(url).scheme?.lowercase(Locale.ROOT)
+        return scheme == "http" || scheme == "https"
+    }
+
+    private fun openUrl(url: String) {
+        if (!isWebUrl(url)) return
+        try {
+            hideKeyboard()
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            toast(org.fossify.commons.R.string.no_app_found)
+        } catch (e: Exception) {
+            showErrorToast(e)
         }
     }
 

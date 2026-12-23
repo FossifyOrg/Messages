@@ -544,14 +544,16 @@ class MainActivity : SimpleActivity() {
         var isMenuSheetOpen by remember { mutableStateOf(false) }
         var isAddReminderDialogOpen by remember { mutableStateOf(false) }
         val remindersStateList = remember { mutableStateListOf<Reminder>() }
+        var remindersLoaded by remember { mutableStateOf(false) }
 
         LaunchedEffect(currentTab) {
-            if (currentTab == Tab.REMINDERS) {
+            if (currentTab == Tab.REMINDERS || !remindersLoaded) {
                 ensureBackgroundThread {
                     val reminders = getMessagesDB().RemindersDao().getAllReminders()
                     runOnUiThread {
                         remindersStateList.clear()
                         remindersStateList.addAll(reminders)
+                        remindersLoaded = true
                     }
                 }
             }
@@ -603,6 +605,30 @@ class MainActivity : SimpleActivity() {
             }
         }
 
+        val hasUnreadPersonal = remember {
+            derivedStateOf {
+                sortedConversations.value.any { isPersonal(it) && (!it.read || it.unreadCount > 0) }
+            }
+        }
+        val hasUnreadFinancial = remember {
+            derivedStateOf {
+                sortedConversations.value.any { isFinancial(it) && (!it.read || it.unreadCount > 0) }
+            }
+        }
+        val hasUnreadOthers = remember {
+            derivedStateOf {
+                sortedConversations.value.any { !isPersonal(it) && !isFinancial(it) && (!it.read || it.unreadCount > 0) }
+            }
+        }
+        val hasUnreadReminders = remember {
+            derivedStateOf {
+                val reminderThreadIds = remindersStateList.mapNotNull { it.smsThreadId }.toSet()
+                reminderThreadIds.isNotEmpty() && sortedConversations.value.any {
+                    it.threadId in reminderThreadIds && (!it.read || it.unreadCount > 0)
+                }
+            }
+        }
+
         Scaffold(
             topBar = {
                 if (selectedThreadIds.isEmpty()) {
@@ -638,7 +664,11 @@ class MainActivity : SimpleActivity() {
                         onClick = { 
                             currentTab = Tab.PERSONAL 
                         },
-                        icon = { Icon(Icons.Default.Person, contentDescription = getString(R.string.tab_personal)) },
+                        icon = {
+                            CategoryTabIcon(showUnreadDot = hasUnreadPersonal.value) {
+                                Icon(Icons.Default.Person, contentDescription = getString(R.string.tab_personal))
+                            }
+                        },
                         label = { Text(getString(R.string.tab_personal), fontWeight = if (currentTab == Tab.PERSONAL) FontWeight.Bold else FontWeight.Normal) }
                     )
                     NavigationBarItem(
@@ -649,7 +679,11 @@ class MainActivity : SimpleActivity() {
                                 currentFilter = ConversationFilter.ALL
                             }
                         },
-                        icon = { Icon(painterResource(R.drawable.ic_tab_financial), contentDescription = getString(R.string.tab_financial), modifier = Modifier.size(24.dp)) },
+                        icon = {
+                            CategoryTabIcon(showUnreadDot = hasUnreadFinancial.value) {
+                                Icon(painterResource(R.drawable.ic_tab_financial), contentDescription = getString(R.string.tab_financial), modifier = Modifier.size(24.dp))
+                            }
+                        },
                         label = { Text(getString(R.string.tab_financial), fontWeight = if (currentTab == Tab.FINANCIAL) FontWeight.Bold else FontWeight.Normal) }
                     )
                     NavigationBarItem(
@@ -660,13 +694,21 @@ class MainActivity : SimpleActivity() {
                                 currentFilter = ConversationFilter.ALL
                             }
                         },
-                        icon = { Icon(painterResource(R.drawable.ic_tab_others), contentDescription = getString(R.string.tab_others), modifier = Modifier.size(24.dp)) },
+                        icon = {
+                            CategoryTabIcon(showUnreadDot = hasUnreadOthers.value) {
+                                Icon(painterResource(R.drawable.ic_tab_others), contentDescription = getString(R.string.tab_others), modifier = Modifier.size(24.dp))
+                            }
+                        },
                         label = { Text(getString(R.string.tab_others), fontWeight = if (currentTab == Tab.OTHERS) FontWeight.Bold else FontWeight.Normal) }
                     )
                     NavigationBarItem(
                         selected = currentTab == Tab.REMINDERS,
                         onClick = { currentTab = Tab.REMINDERS },
-                        icon = { Icon(Icons.Default.Notifications, contentDescription = "Reminders") },
+                        icon = {
+                            CategoryTabIcon(showUnreadDot = hasUnreadReminders.value) {
+                                Icon(Icons.Default.Notifications, contentDescription = "Reminders")
+                            }
+                        },
                         label = { Text("Reminders", fontWeight = if (currentTab == Tab.REMINDERS) FontWeight.Bold else FontWeight.Normal) }
                     )
                     NavigationBarItem(
@@ -977,6 +1019,22 @@ class MainActivity : SimpleActivity() {
                 },
                 confirmButton = {}
             )
+        }
+    }
+
+    @Composable
+    private fun CategoryTabIcon(
+        showUnreadDot: Boolean,
+        icon: @Composable () -> Unit
+    ) {
+        BadgedBox(
+            badge = {
+                if (showUnreadDot) {
+                    Badge(containerColor = MaterialTheme.colorScheme.primary)
+                }
+            }
+        ) {
+            icon()
         }
     }
 
