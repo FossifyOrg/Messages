@@ -207,6 +207,8 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".receivers.CopyOtpReceiver" android:enabled="true" android:exported="false" />
+
         <receiver android:name=".receivers.DirectReplyReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="org.fossify.messages.action.reply" />
