@@ -127,7 +127,7 @@
     <string name="sms_error_limit_exceeded">Mensaxe non enviada: acadouse o límite de envío</string>
     <string name="sms_error_fixed_dialing">Mensaxe non enviada: bloqueada por Números de Marcación Fixa</string>
     <string name="sms_error_short_code_not_allowed">Mensaxe non enviada. Revisa o acceso a SMS Premium</string>
-    <string name="sms_error_network_rejected">Mensaxe non enviada: a rede rexeitouno</string>
+    <string name="sms_error_network_rejected">Mensaxe non enviada: a rede rexeitouna</string>
     <string name="sms_error_invalid_arguments">Mensaxe non enviada: os datos de envío non son válidos</string>
     <string name="sms_error_invalid_state">Mensaxe non enviada: o teléfono non está listo</string>
     <string name="sms_error_no_memory">Mensaxe non enviada: non hai memoria suficiente</string>
