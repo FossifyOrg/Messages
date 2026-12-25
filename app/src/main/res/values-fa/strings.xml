@@ -119,5 +119,5 @@
     <string name="separate_messages">ارسال جداگانه</string>
     <string name="keywords">کلمه‌های کلیدی</string>
     <string name="export_blocked_keywords">تهیه فایل خروجی از واژه‌های مسدودشده</string>
-    <string name="import_blocked_keywords">وارد کردن کلیدواژه های مسدود شده</string>
+    <string name="import_blocked_keywords">وارد کردن کلیدواژه‌های مسدود شده</string>
 </resources>
