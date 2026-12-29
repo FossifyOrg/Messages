@@ -518,6 +518,10 @@ class MainActivity : SimpleActivity() {
             .build()
     }
 
+    private fun escapeLikePattern(text: String): String {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    }
+
     private fun searchTextChanged(text: String, forceUpdate: Boolean = false) {
         if (!binding.mainMenu.isSearchOpen && !forceUpdate) {
             return
@@ -527,7 +531,7 @@ class MainActivity : SimpleActivity() {
         binding.searchPlaceholder2.beGoneIf(text.length >= 2)
         if (text.length >= 2) {
             ensureBackgroundThread {
-                val searchQuery = "%$text%"
+                val searchQuery = "%${escapeLikePattern(text)}%"
                 val messages = messagesDB.getMessagesWithText(searchQuery)
                 val conversations = conversationsDB.getConversationsWithText(searchQuery)
                 if (text == lastSearchedText) {
