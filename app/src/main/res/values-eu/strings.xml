@@ -159,7 +159,7 @@
     <string name="mms_error_configuration">Mezua ez da bidali: operadorearen ezarpenak ez daude erabilgarri</string>
     <string name="mms_error_no_network">Mezua ez da bidali: ez dago datu-konexiorik</string>
     <string name="message_send_sim_unavailable">Mezua ez da bidali: SIMa ez dago erabilgarri</string>
-    <string name="mms_error_sim_inactive">Mezua ez da bidali: SIM inaktibo dago</string>
+    <string name="mms_error_sim_inactive">Mezua ez da bidali: SIMa inaktibo dago</string>
     <string name="mms_error_data_disabled">Mezua ez da bidali. Egiaztatu datu mugikorren ezarpenak</string>
     <string name="mms_error_carrier_disabled">Mezua ez da bidali: operadoreak ez du MMSrik onartzen</string>
     <string name="mms_sending_error_details">%1$s (M%2$d)</string>
